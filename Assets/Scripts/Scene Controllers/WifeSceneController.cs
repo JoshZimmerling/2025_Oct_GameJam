@@ -1,8 +1,9 @@
+using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 
-public class StartingSceneController : MonoBehaviour
+public class WifeSceneController : MonoBehaviour
 {
     [SerializeField] PolygonCollider2D doorToGarageCollider;
     private GameObject player;
@@ -14,10 +15,23 @@ public class StartingSceneController : MonoBehaviour
         player = GameObject.Find("Player");
         playerCollider = player.transform.Find("Hitbox Collider").gameObject.GetComponent<PolygonCollider2D>();
 
-        player.transform.rotation = new Quaternion(0, 180, 0, 0);
         player.transform.Find("Textbox").localRotation = new Quaternion(0, 180, 0, 0);
         player.transform.Find("Healthbar").localRotation = new Quaternion(0, 180, 0, 0);
-        player.GetComponent<Player>().DisplayText("Yea yea yea....", 5);
+
+        if (!player.GetComponent<Player>().hasEnteredGarageScene)
+        {
+            player.transform.position = new Vector3(-2.5f, 0, -1f);
+            player.GetComponent<Player>().DisplayText("Yea yea yea....", 5);
+            player.transform.rotation = new Quaternion(0, 180, 0, 0);
+        }
+        else
+        {
+            player.transform.position = new Vector3(8.3f, 0, 0);
+            GameObject.Find("Controls Tip Text").SetActive(false);
+            GameObject.Find("Wife/Text").GetComponent<TMP_Text>().text = "About time you showed back up. Finally, time to eat";
+        }
+
+        player.GetComponent<Player>().hasEnteredGarageScene = false;
     }
 
     // Update is called once per frame

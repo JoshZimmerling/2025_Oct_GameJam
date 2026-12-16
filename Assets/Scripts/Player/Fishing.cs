@@ -29,6 +29,7 @@ public class Fishing : MonoBehaviour
 
     public AudioClip QTESuccessSound;
     public AudioClip fishingSuccessSound;
+    public AudioClip fishingBigSuccessSound;
 
     PolygonCollider2D playerCollider;
     PolygonCollider2D myCollider;
@@ -78,20 +79,20 @@ public class Fishing : MonoBehaviour
     
     void Update()
     {
-        // When right click is first pressed, start fishing
-        if (Keyboard.current.leftShiftKey.wasPressedThisFrame && playerCollider.IsTouching(myCollider) && canStartFishing && !sceneController.isDayComplete() && !sceneController.IsBossDay())
+        // When shift is first pressed, start fishing
+        if (Keyboard.current.leftShiftKey.wasPressedThisFrame && playerCollider.IsTouching(myCollider) && canStartFishing && !sceneController.IsDayComplete() && !sceneController.IsBossDay() && !playerScript.isDead)
         {
             StartFishing();
         }
         // FishingStartTime will be -1 when we are not fishing, so this check is to check if we are currently fishing
         if(fishingStartTime != -1f)
         {
-            // If right click is released cancel the current fishing
-            if (Keyboard.current.leftShiftKey.wasReleasedThisFrame || !playerCollider.IsTouching(myCollider))
+            // If shift is released cancel the current fishing
+            if (Keyboard.current.leftShiftKey.wasReleasedThisFrame || !playerCollider.IsTouching(myCollider) || playerScript.isDead)
             {
                 CancelCurrentFishing();
             }
-            // If right click is still held, update the counter for how long we have been fishing, and check if we have compeleted one full fishing charge
+            // If shift is still held, update the counter for how long we have been fishing, and check if we have compeleted one full fishing charge
             else
             {
                 currentFishingTime = Time.time - fishingStartTime;
@@ -221,13 +222,17 @@ public class Fishing : MonoBehaviour
 
     private IEnumerator FishingChargesCompleted()
     {
-        AudioSource.PlayClipAtPoint(fishingSuccessSound, transform.position);
         CancelCurrentFishing();
         canStartFishing = false;
         GiveFishingReward();
         yield return new WaitForSeconds(1f);
         EmptyFishingChargesProgress();
         canStartFishing = true;
+        //Check if we are still holding shift, and if so start fishing
+        if (Keyboard.current.leftShiftKey.isPressed && playerCollider.IsTouching(myCollider) && canStartFishing && !sceneController.IsDayComplete() && !sceneController.IsBossDay())
+        {
+            StartFishing();
+        }
     }
 
     private int DetermineFishingRewardsOdds()
@@ -257,7 +262,7 @@ public class Fishing : MonoBehaviour
                 CurrentFishingOdds.Add(FishType.RUBY_FISH, 5);
                 break;
             case FishingDepth.D_40_METERS:
-                CurrentFishingOdds.Add(FishType.STRING_FISH, 100);
+                CurrentFishingOdds.Add(FishType.FISH_FISH, 100);
                 break;
         }
 
@@ -282,7 +287,7 @@ public class Fishing : MonoBehaviour
         int randomRangeIncrease = DetermineFishingRewardsOdds();
         int randomNumber = Random.Range(0, 100 + randomRangeIncrease);
         FishType fishCaught = FishType.WOOD_FISH; //Could not be left blank so needed a default, it should never use this
-        int numFishCaught = 1;
+        int numFishCaught;
 
         foreach(KeyValuePair<FishType, int> fishOdds in CurrentFishingOdds)
         {
@@ -297,10 +302,25 @@ public class Fishing : MonoBehaviour
         if (equippedShaft != null && equippedShaft.fishTypesToMultiply.Contains(fishCaught) && Random.Range(0,100) < equippedShaft.chanceToMultiply)
         {
             numFishCaught = equippedShaft.multiplierAmount;
+            AudioSource.PlayClipAtPoint(fishingBigSuccessSound, transform.position);
+            fishingRewardText.GetComponent<TextMeshPro>().color = Color.green;
+            fishingRewardText.GetComponent<TextMeshPro>().fontSize = 4;
+            fishingRewardText.GetComponent<TextMeshPro>().fontStyle = FontStyles.Bold;
+            //TODO: Add graphic element for showing big hit
+        }
+        else
+        {
+            numFishCaught = 1;
+            AudioSource.PlayClipAtPoint(fishingSuccessSound, transform.position);
+            fishingRewardText.GetComponent<TextMeshPro>().color = Color.white;
+            fishingRewardText.GetComponent<TextMeshPro>().fontSize = 3;
+            fishingRewardText.GetComponent<TextMeshPro>().fontStyle = FontStyles.Normal;
         }
         playerInventoryScript.AddFish(fishCaught, numFishCaught);
         fishingReward.SetActive(true);
         fishingRewardImage.GetComponent<SpriteRenderer>().sprite = fishSpriteList[(int)fishCaught];
         fishingRewardText.GetComponent<TextMeshPro>().text = "+" + numFishCaught;
+        
+        sceneController.UpdateResourceCount();
     }
 }

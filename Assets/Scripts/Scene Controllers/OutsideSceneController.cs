@@ -4,16 +4,17 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
+using UnityEngine.UI;
+using static Constants;
 
 public class OutsideSceneController : MonoBehaviour
 {
     [SerializeField] PolygonCollider2D doorToGarageCollider;
-    [SerializeField] GameObject dayInfo;
-    private Transform timeDial;
     private GameObject player;
     private PolygonCollider2D playerCollider;
+    private PlayerUIHandler uiHandler;
 
-    private static int dayCounter = 0;
+    private int currentDay;
     private float dayStartTime;
     [SerializeField] int fullDayTime = 180;
     private bool dayComplete = false;
@@ -26,22 +27,25 @@ public class OutsideSceneController : MonoBehaviour
 
     private bool isBossFightDay;
     private bool isBossDead;
-    private static int numBossesCompleted = 0;
     [SerializeField] List<GameObject> bossList;
 
     [SerializeField] GameObject nightOverlay;
+    [SerializeField] Transform resourceListUI;
+    [SerializeField] GameObject resourceCountPrefab;
+    public bool resoureListShown = false;
 
     CameraScript cameraScript;
 
     void Start()
     {
+        Random.InitState(Save.myGlobalSaveData.randomSeed);
+
         player = GameObject.Find("Player");
         playerCollider = player.transform.Find("Hitbox Collider").gameObject.GetComponent<PolygonCollider2D>();
-        timeDial = dayInfo.transform.Find("Dial");
+        uiHandler = GameObject.Find("Player Canvas").GetComponent<PlayerUIHandler>();
         nightOverlay.SetActive(false);
 
-        dayCounter++;
-        dayInfo.GetComponentInChildren<TextMeshPro>().text = "Day " + dayCounter;
+        currentDay = Save.myGlobalSaveData.daysCompleted + 1;
         dayStartTime = Time.time;
 
         player.transform.position = new Vector3(-6.4f, -2f, player.transform.position.z);
@@ -49,20 +53,27 @@ public class OutsideSceneController : MonoBehaviour
         cameraScript = GameObject.Find("Camera").GetComponent<CameraScript>();
         cameraScript.UpdateCameraZoom(7);
 
-        minTimeBetweenSpawns = 4.5f - (dayCounter * .15f) < 2f ? 2f : 4.5f - (dayCounter * .15f);
-        maxTimeBetweenSpawns = 7.5f - (dayCounter * .15f) < 4f ? 4f : 7.5f - (dayCounter * .15f);
+        minTimeBetweenSpawns = 5f - (currentDay * .2f);
+        if (minTimeBetweenSpawns < 2f)
+            minTimeBetweenSpawns = 2f;
+        maxTimeBetweenSpawns = 8f - (currentDay * .2f);
+        if (maxTimeBetweenSpawns < 4f)
+            maxTimeBetweenSpawns = 4f;
         ResetSpawnTimer();
 
         CheckForBossFight();
+        UpdateResourceCount();
     }
 
     void Update()
     {
         if (Keyboard.current.spaceKey.wasPressedThisFrame && playerCollider.IsTouching(doorToGarageCollider) && isBossDead)
         {
+            Save.myGlobalSaveData.daysCompleted++;
+            Save.myGlobalSaveData.randomSeed = Random.Range(int.MinValue, int.MaxValue);
+            Save.SaveMyData();
             SceneManager.LoadScene("GarageScene");
         }
-        dayInfo.transform.position = new Vector3(player.transform.position.x + (8f / 5f * cameraScript.GetCameraZoom()), player.transform.position.y + (4f / 5f * cameraScript.GetCameraZoom()), dayInfo.transform.position.z);
     }
 
     private void FixedUpdate()
@@ -87,15 +98,28 @@ public class OutsideSceneController : MonoBehaviour
         }
     }
 
+    public void UpdateResourceCount()
+    {
+        foreach (Transform child in resourceListUI)
+        {
+            Destroy(child.gameObject);
+        }
+
+        foreach (KeyValuePair<FishType, int> fish in player.GetComponent<Player>().inventory.GetInventoryFishCount())
+        {
+            GameObject createdPrefab = Instantiate(resourceCountPrefab, resourceListUI);
+            createdPrefab.GetComponentInChildren<Image>().sprite = player.GetComponent<Player>().inventory.HasSeenFish(fish.Key) ? Resources.Load<Sprite>("Fish Sprites/" + fish.Key.ToString()) : Resources.Load<Sprite>("Fish Sprites/QUESTION_MARK");
+            createdPrefab.GetComponentInChildren<TextMeshProUGUI>().text = " " + fish.Value.ToString();
+        }
+    }
+
     private void TimeUIUpdate()
     {
         float currentTime = Time.time - dayStartTime;
         float percentageCompleted = currentTime / (float)fullDayTime;
 
         //Set UI for currentTime
-        timeDial.rotation = Quaternion.Euler(0, 0, 90 + (percentageCompleted * -180));
-        float angle = Mathf.Deg2Rad * 180f * (1f - percentageCompleted);
-        timeDial.localPosition = new Vector3(Mathf.Cos(angle), Mathf.Sin(angle), -0.1f) * 0.5f - new Vector3(0, 0.15f, 0);
+        uiHandler.SetTimeDialRotation(percentageCompleted);
 
         if (percentageCompleted >= 0.6f)
         {
@@ -109,7 +133,7 @@ public class OutsideSceneController : MonoBehaviour
         }
     }
 
-    public bool isDayComplete()
+    public bool IsDayComplete()
     {
         return dayComplete;
     }
@@ -125,58 +149,58 @@ public class OutsideSceneController : MonoBehaviour
     {
         isBossFightDay = false;
         isBossDead = true;
-        switch (numBossesCompleted)
+        switch (Save.myGlobalSaveData.bossesDefeated)
         {
             //FIRST BOSS
             //Cannot show up on or before day 5
-            //Ramping percentage chance of spawning on days 6-10 (15%, 30%, 45%, 60%, 75%)
-            //Guarenteed to have spawned by day 11
+            //Ramping percentage chance of spawning on days 6-9 (20%, 40%, 60%, 80%)
+            //Guarenteed to have spawned by day 10
             case 0:
-                if (dayCounter > 5 && dayCounter <= 10)
+                if (currentDay > 5 && currentDay <= 9)
                 {
-                    float randomNumber = Random.Range(0, 100 / (dayCounter - 5));
-                    if (randomNumber <= 15)
+                    float randomNumber = Random.Range(0, 100 / (currentDay - 5));
+                    if (randomNumber <= 20)
                     {
                         isBossFightDay = true;
                     }
                 }
-                else if (dayCounter >= 11)
+                else if (currentDay >= 9)
                 {
                     isBossFightDay = true;
                 }
                 break;
             //SECOND BOSS
-            //Cannot show up on or before day 12
-            //Ramping percentage chance of spawning on days 13-17 (15%, 30%, 45%, 60%, 75%)
-            //Guarenteed to have spawned by day 18
+            //Cannot show up on or before day 11
+            //Ramping percentage chance of spawning on days 12-15 (20%, 40%, 60%, 80%)
+            //Guarenteed to have spawned by day 16
             case 1:
-                if (dayCounter > 12 && dayCounter <= 17)
+                if (currentDay > 11 && currentDay <= 15)
                 {
-                    float randomNumber = Random.Range(0, 100 / (dayCounter - 12));
-                    if (randomNumber <= 15)
+                    float randomNumber = Random.Range(0, 100 / (currentDay - 11));
+                    if (randomNumber <= 20)
                     {
                         isBossFightDay = true;
                     }
                 }
-                else if (dayCounter >= 18)
+                else if (currentDay >= 16)
                 {
                     isBossFightDay = true;
                 }
                 break;
             //THIRD BOSS
-            //Cannot show up on or before day 19
-            //Ramping percentage chance of spawning on days 20-24 (15%, 30%, 45%, 60%, 75%)
-            //Guarenteed to have spawned by day 25
+            //Cannot show up on or before day 17
+            //Ramping percentage chance of spawning on days 18-21 (20%, 40%, 60%, 80%)
+            //Guarenteed to have spawned by day 22
             case 2:
-                if (dayCounter > 19 && dayCounter <= 24)
+                if (currentDay > 17 && currentDay <= 21)
                 {
-                    float randomNumber = Random.Range(0, 100 / (dayCounter - 12));
-                    if (randomNumber <= 15)
+                    float randomNumber = Random.Range(0, 100 / (currentDay - 17));
+                    if (randomNumber <= 20)
                     {
                         isBossFightDay = true;
                     }
                 }
-                else if (dayCounter >= 25)
+                else if (currentDay >= 22)
                 {
                     isBossFightDay = true;
                 }
@@ -193,7 +217,7 @@ public class OutsideSceneController : MonoBehaviour
     {
         yield return new WaitForSeconds(5);
         GameObject boss = null;
-        switch (numBossesCompleted)
+        switch (Save.myGlobalSaveData.bossesDefeated)
         {
             case 0:
                 boss = Instantiate(bossList[0], GameObject.Find("EnemiesList").transform);
@@ -217,6 +241,6 @@ public class OutsideSceneController : MonoBehaviour
     {
         player.GetComponent<Player>().inventory.AddFish(Constants.FishType.STRING_FISH, 1);
         isBossDead = true;
-        numBossesCompleted++;
+        Save.myGlobalSaveData.bossesDefeated++;
     }
 }

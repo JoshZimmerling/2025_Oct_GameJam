@@ -99,3 +99,7 @@ InitTestScene*.unity*
 /[Aa]ssets/[Ii]nit[Tt]est[Ss]cene*.unity*
 
 .vsconfig
+
+# Ignore our build stuff
+Crafty Casting Build/
+Crafty Casting Build.zip

@@ -1,4 +1,3 @@
-using Unity.VisualScripting;
 using UnityEngine;
 
 public class SpellEffect : MonoBehaviour
@@ -12,7 +11,18 @@ public class SpellEffect : MonoBehaviour
     public float knockback;
     public AudioClip impactSound;
 
+    [SerializeField] bool doesSpellRotate;
+    [SerializeField] float rotationSpeed;
+
     private bool canHit = true;
+
+    protected void FixedUpdate()
+    {
+        if (doesSpellRotate)
+        {
+            transform.Rotate(Vector3.back * rotationSpeed * Time.deltaTime);
+        }
+    }
 
     protected void HitEnemy(Enemy enemy)
     {
@@ -27,13 +37,13 @@ public class SpellEffect : MonoBehaviour
             {
                 enemy.Damage(damage);
             }
-            if (slowPercentage > 0 && slowDuration > 0)
-            {
-                enemy.Slow(slowPercentage, slowDuration);
-            }
             if (stunDuration > 0)
             {
                 enemy.SetStunned(stunDuration);
+            }
+            if (slowPercentage > 0 && slowDuration > 0)
+            {
+                enemy.Slow(slowPercentage, slowDuration);
             }
             if (knockback > 0)
             {

@@ -49,5 +49,5 @@ MonoBehaviour:
   spellDuration: 2.5
   spawnSound: {fileID: 8300000, guid: ada36f1556d63e646a86a8353aee8467, type: 3}
   spawnSoundVolume: 1
-  cooldown: 3
+  cooldown: 1
   cooldownTimer: 0

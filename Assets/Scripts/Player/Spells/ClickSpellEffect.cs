@@ -1,7 +1,5 @@
 using System.Collections;
 using System.Collections.Generic;
-using System.Linq;
-using Unity.VisualScripting;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -36,7 +34,7 @@ public class ClickSpellEffect : SpellEffect
 
     private void Update()
     {
-        if (canBeMoved && Mouse.current.leftButton.wasPressedThisFrame)
+        if (canBeMoved && Mouse.current.leftButton.isPressed)
         {
             Vector2 screenPos = Pointer.current?.position.ReadValue() ?? Vector2.zero;
             Vector3 world = Camera.main.ScreenToWorldPoint(new Vector3(screenPos.x, screenPos.y, Camera.main.nearClipPlane));
@@ -82,6 +80,7 @@ public class ClickSpellEffect : SpellEffect
     {
         DamagedEnemies.Add(enemy);
         yield return new WaitForSeconds(damageReprocRate);
-        DamagedEnemies.Remove(enemy);
+        if (doesDamageReproc)
+            DamagedEnemies.Remove(enemy);
     }
 }

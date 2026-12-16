@@ -37,8 +37,8 @@ public class ObjectSpawnSpellEffect : SpellEffect
         }
     }
 
-    private void FixedUpdate()
+    private new void FixedUpdate()
     {
-        
+        base.FixedUpdate();
     }
 }

@@ -4,7 +4,9 @@ public class CameraScript : MonoBehaviour
 {
     private float cameraZoom;
     private Transform myTransform;
-    [SerializeField] Transform player;
+    private Transform player;
+
+    private bool playerSpawned;
 
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
@@ -19,7 +21,16 @@ public class CameraScript : MonoBehaviour
 
     void Update()
     {
-        myTransform.position = new Vector3(player.position.x, player.position.y, -10);
+        if (playerSpawned)
+        {
+            myTransform.position = new Vector3(player.position.x, player.position.y, -10);
+        }
+    }
+
+    public void PlayerSpawned(GameObject player)
+    {
+        this.player = player.transform;
+        playerSpawned = true;
     }
 
     public void UpdateCameraZoom(float zoom)

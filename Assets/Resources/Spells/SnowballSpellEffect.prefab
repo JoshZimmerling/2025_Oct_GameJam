@@ -50,16 +50,23 @@ MonoBehaviour:
   damage: 0
   slowPercentage: 35
   slowDuration: 2.25
+  stunDuration: 0
+  doesPullTowardsPlayer: 0
   isPassthrough: 1
   knockback: 8
-  speed: 5
-  direction: {x: 0, y: 0}
+  impactSound: {fileID: 0}
   doesSpellRotate: 1
   rotationSpeed: 250
+  speed: 5
+  direction: {x: 0, y: 0}
   doesBoomerang: 0
   timeToBoomerang: 0
+  doesSpellReproc: 1
+  spellReprocRate: 0.1
+  autoAim: 0
 --- !u!212 &6660981454951547331
 SpriteRenderer:
+  serializedVersion: 2
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
@@ -105,6 +112,7 @@ SpriteRenderer:
   m_SortingLayerID: 0
   m_SortingLayer: 0
   m_SortingOrder: 0
+  m_MaskInteraction: 0
   m_Sprite: {fileID: 21300000, guid: 94e842e84d6cffe44b5dbc88e4f9fc56, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
@@ -114,7 +122,6 @@ SpriteRenderer:
   m_AdaptiveModeThreshold: 0.5
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 1
-  m_MaskInteraction: 0
   m_SpriteSortPoint: 0
 --- !u!58 &1187294174338938312
 CircleCollider2D:

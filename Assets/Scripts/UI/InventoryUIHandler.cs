@@ -8,7 +8,6 @@ public class InventoryUIHandler : MonoBehaviour
 {
     public Player playerScript;
 
-    [SerializeField] Button closeMenuButton;
     [SerializeField] GameObject equippedItemPrefab;
     [SerializeField] GameObject inventoryItemPrefab;
     [SerializeField] GameObject resourceCountPrefab;
@@ -17,17 +16,16 @@ public class InventoryUIHandler : MonoBehaviour
     [SerializeField] Transform resourceListUI;
 
     [SerializeField] GameObject itemInfoPanel;
-    [SerializeField] Button equipButton;
 
     private CraftableItem currentlySelectedItem = null;
 
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
     {
-        closeMenuButton.onClick.AddListener(CloseInventoryMenu);
-        equipButton.onClick.AddListener(EquipItem);
+        transform.Find("Close Menu Button").GetComponent<Button>().onClick.AddListener(CloseInventoryMenu);
+        transform.Find("Details Panel/Item Details/Equip Button").GetComponent<Button>().onClick.AddListener(EquipItem);
 
-        PopulateEquippedItemsList();
+        PopulateEquippedItemsList(null);
         OpenInventoryMenu();
     }
 
@@ -51,66 +49,36 @@ public class InventoryUIHandler : MonoBehaviour
         TurnOffInventoryItemBackgrounds();
     }
 
-    private void EmptyInventoryItemsList()
+    private void PopulateInventoryItemsList()
     {
         foreach (Transform child in inventoryListUI)
         {
             Destroy(child.gameObject);
         }
+
+        PlayerInventory inventory = playerScript.GetComponent<PlayerInventory>();
+        foreach (CraftableItem item in inventory.GetAllCraftedItems())
+        {
+            GameObject createdPrefab = Instantiate(inventoryItemPrefab, inventoryListUI);
+            createdPrefab.GetComponent<InventoryItemUI>().SetupInventoryItem(item, this);
+        }
     }
 
-    private void EmptyEquippedItemsList()
+    private void PopulateEquippedItemsList(CraftableItem itemBeingEquipped)
     {
         foreach (Transform child in equippedListUI)
         {
             Destroy(child.gameObject);
         }
-    }
 
-    private void PopulateInventoryItemsList()
-    {
-        EmptyInventoryItemsList();
         PlayerInventory inventory = playerScript.GetComponent<PlayerInventory>();
-        int xPos = -260;
-        int yPos = 300;
-        int counter = 0;
-        foreach (CraftableItem item in inventory.GetAllCraftedItems())
-        {
-            GameObject createdPrefab = Instantiate(inventoryItemPrefab, inventoryListUI);
-            createdPrefab.transform.localPosition = new Vector3(xPos, yPos, 0);
-            createdPrefab.GetComponent<InventoryItemUI>().SetupInventoryItem(item, this);
-            counter++;
-            if (counter % 6 == 0)
-            {
-                yPos -= 105;
-                xPos -= 525;
-            }
-            else
-                xPos += 105;
-        }
-    }
-
-    private void PopulateEquippedItemsList()
-    {
-        EmptyEquippedItemsList();
-        PlayerInventory inventory = playerScript.GetComponent<PlayerInventory>();
-        int xPos = -125;
-        int yPos = 300;
-        int counter = 0;
         foreach (Constants.CraftingCategory category in Constants.AllCraftingCategories)
         {
             GameObject createdPrefab = Instantiate(equippedItemPrefab, equippedListUI);
-            createdPrefab.transform.localPosition = new Vector3(xPos, yPos, 0);
             createdPrefab.transform.Find("Item Category Name").GetComponent<TextMeshProUGUI>().text = category.categoryName;
             createdPrefab.GetComponent<EquippedItemUI>().SetupEquippedItem(inventory.GetEquippedItemByItemType(category.correspondingItemType), this);
-            counter++;
-            if (counter % 2 == 0)
-            {
-                yPos -= 150;
-                xPos -= 250;
-            }
-            else
-                xPos += 250;
+            if (inventory.GetEquippedItemByItemType(category.correspondingItemType) == itemBeingEquipped)
+                createdPrefab.GetComponent<EquippedItemUI>().OnClicked();
         }
     }
 
@@ -120,23 +88,12 @@ public class InventoryUIHandler : MonoBehaviour
         {
             Destroy(child.gameObject);
         }
-        int xPos = -210;
-        int yPos = 15;
-        int counter = 0;
+
         foreach (KeyValuePair<FishType, int> fish in playerScript.inventory.GetInventoryFishCount())
         {
             GameObject createdPrefab = Instantiate(resourceCountPrefab, resourceListUI);
-            createdPrefab.transform.localPosition = new Vector3(xPos, yPos, 0);
             createdPrefab.GetComponentInChildren<Image>().sprite = playerScript.inventory.HasSeenFish(fish.Key) ? Resources.Load<Sprite>("Fish Sprites/" + fish.Key.ToString()) : Resources.Load<Sprite>("Fish Sprites/QUESTION_MARK");
             createdPrefab.GetComponentInChildren<TextMeshProUGUI>().text = " " + fish.Value.ToString();
-            counter++;
-            if (counter % 6 == 0)
-            {
-                yPos -= 30;
-                xPos -= 400;
-            }
-            else
-                xPos += 80;
         }
     }
 
@@ -183,8 +140,14 @@ public class InventoryUIHandler : MonoBehaviour
     {
         playerScript.GetComponent<PlayerInventory>().EquipItem(currentlySelectedItem);
         itemInfoPanel.transform.Find("Equipped Label").gameObject.SetActive(true);
-        PopulateEquippedItemsList();
+        PopulateEquippedItemsList(currentlySelectedItem);
         PopulateInventoryItemsList();
+        Save.SaveMyData();
+
+        if (currentlySelectedItem.itemType == ItemType.WAND)
+        {
+            playerScript.gameObject.GetComponentInChildren<Wand>().SetAllSpellCooldownsToZero();
+        }
     }
 
     private string GetCategoryNameByType(ItemType itemType)

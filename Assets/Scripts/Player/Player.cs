@@ -5,9 +5,10 @@ using UnityEngine;
 public class Player : MonoBehaviour
 {
     [SerializeField] public PlayerInventory inventory;
-    [SerializeField] PlayerUIHandler uiHandler;
     [SerializeField] GameObject textbox;
     private Coroutine currentTextBoxCoroutine;
+
+    private PlayerUIHandler uiHandler;
 
     public int maxHealth = 100;
     public int currentHealth;
@@ -16,13 +17,20 @@ public class Player : MonoBehaviour
     public AudioClip damageSound;
 
     [SerializeField] GameObject healthbar;
+    public bool isDead = false;
+    [SerializeField] GameObject youDiedCanvas;
 
     private float healthBarStartingXScale;
     private float healthBarStartingXPos;
 
+    public bool hasEnteredGarageScene = false;
+    public bool loadedSaveFile = false;
+
     void Start()
     {
         DontDestroyOnLoad(this.gameObject);
+
+        uiHandler = GameObject.Find("Player Canvas").GetComponent<PlayerUIHandler>();
 
         inventory = gameObject.GetComponent<PlayerInventory>();
         textbox.SetActive(false);
@@ -32,13 +40,10 @@ public class Player : MonoBehaviour
         healthBarStartingXScale = healthbar.transform.localScale.x;
     }
 
-    private void Update()
-    {
-        
-    }
-
     public void ChangeHealth(int amount)
     {
+        if (isDead) return;
+
         currentHealth += amount;
         if (amount < 0)
         {
@@ -48,9 +53,9 @@ public class Player : MonoBehaviour
         {
             currentHealth = maxHealth;
         }
-        else if(currentHealth <= 0)
+        else if(currentHealth <= 0 && !isDead)
         {
-            Application.Quit();
+            PlayerDies();
         }
 
         StartCoroutine(Flash(amount < 0 ? Color.red : Color.green));
@@ -70,6 +75,28 @@ public class Player : MonoBehaviour
     public void SetFullHealth()
     {
         ChangeHealth(maxHealth);
+    }
+
+    public void PlayerDies()
+    {
+        isDead = true;
+        currentHealth = 0;
+        Instantiate(youDiedCanvas);
+        gameObject.GetComponent<PlayerMovement>().DisableMovement();
+        gameObject.GetComponentInChildren<Wand>().DisableSpells();
+    }
+
+    public void PlayerRespawns()
+    {
+        isDead = false;
+        if (isPoisoned)
+            StopCoroutine(poisonCoroutine);
+        isPoisoned = false;
+        SetFullHealth();
+        gameObject.GetComponent<PlayerMovement>().EnableMovement();
+        gameObject.GetComponentInChildren<Wand>().EnableSpells();
+
+        DisplayText("Ouch..", 2);
     }
 
     public void DisplayText(string text, float duration)

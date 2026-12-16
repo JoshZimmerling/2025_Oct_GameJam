@@ -8,7 +8,6 @@ public class CraftablesUIHandler : MonoBehaviour
 {
     public Player playerScript;
 
-    [SerializeField] Button closeMenuButton;
     [SerializeField] GameObject craftingCategoryPrefab;
     [SerializeField] GameObject craftableItemPrefab;
     [SerializeField] GameObject resourceCountPrefab;
@@ -27,7 +26,7 @@ public class CraftablesUIHandler : MonoBehaviour
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
     {
-        closeMenuButton.onClick.AddListener(CloseCraftingMenu);
+        transform.Find("Close Menu Button").GetComponent<Button>().onClick.AddListener(CloseCraftingMenu);
         craftButton.onClick.AddListener(AttemptToCraft);
 
         SetupCraftingCategories();
@@ -38,6 +37,7 @@ public class CraftablesUIHandler : MonoBehaviour
         playerScript.gameObject.GetComponent<PlayerMovement>().DisableMovement();
         playerScript.gameObject.GetComponentInChildren<Wand>().DisableSpells();
         itemInfoPanel.SetActive(false);
+        categoryInfoPanel.SetActive(false);
         UpdateResourceCount();
         EmptyCraftablesList();
         TurnOffAllCategoryBackgrounds();
@@ -49,6 +49,7 @@ public class CraftablesUIHandler : MonoBehaviour
         playerScript.gameObject.GetComponent<PlayerMovement>().EnableMovement();
         playerScript.gameObject.GetComponentInChildren<Wand>().EnableSpells();
         itemInfoPanel.SetActive(false);
+        categoryInfoPanel.SetActive(false);
         EmptyCraftablesList();
         TurnOffAllCategoryBackgrounds();
         gameObject.SetActive(false);
@@ -67,28 +68,22 @@ public class CraftablesUIHandler : MonoBehaviour
         categoryInfoPanel.SetActive(false);
         itemInfoPanel.SetActive(false);
 
-        int yPos = 350;
         foreach (Constants.CraftingCategory category in Constants.AllCraftingCategories)
         {
             GameObject createdPrefab = Instantiate(craftingCategoryPrefab, categoriesListUI);
-            createdPrefab.transform.localPosition = new Vector3(300, yPos, 0);
             createdPrefab.GetComponent<CraftingCategoryUI>().SetupCraftingCategory(category, this);
-            yPos -= 75;
         }
     }
 
     public void SetupCraftablesForCategory(Constants.ItemType category)
     {
         EmptyCraftablesList();
-        int yPos = 350;
         foreach (CraftableItem item in Constants.AllCraftableItems)
         {
-            if(item.itemType == category)
+            if (item.itemType == category)
             {
                 GameObject createdPrefab = Instantiate(craftableItemPrefab, craftablesListUI);
-                createdPrefab.transform.localPosition = new Vector3(850, yPos, 0);
                 createdPrefab.GetComponent<CraftableItemUI>().SetupCraftableItem(item, this);
-                yPos -= 75;
             }
         }
     }
@@ -131,11 +126,10 @@ public class CraftablesUIHandler : MonoBehaviour
         {
             Destroy(child.gameObject);
         }
-        int yPos = 75;
+
         foreach (KeyValuePair<Constants.FishType, int> craftingResource in item.craftingCosts)
         {
             GameObject createdPrefab = Instantiate(craftingResourcePrefab, craftingResourceListUI);
-            createdPrefab.transform.localPosition = new Vector3(0, yPos, 0);
             createdPrefab.transform.Find("Resource Image").GetComponent<Image>().sprite = playerScript.inventory.HasSeenFish(craftingResource.Key) ? Resources.Load<Sprite>("Fish Sprites/" + craftingResource.Key.ToString()) : Resources.Load<Sprite>("Fish Sprites/QUESTION_MARK");
             createdPrefab.transform.Find("Resource Count").GetComponent<TextMeshProUGUI>().text = playerScript.inventory.GetFish(craftingResource.Key) + "/" + craftingResource.Value;
             //Setting the text color
@@ -147,7 +141,6 @@ public class CraftablesUIHandler : MonoBehaviour
             {
                 createdPrefab.transform.Find("Resource Count").GetComponent<TextMeshProUGUI>().color = Color.green;
             }
-            yPos -= 50;
         }
     }
 
@@ -157,23 +150,11 @@ public class CraftablesUIHandler : MonoBehaviour
         {
             Destroy(child.gameObject);
         }
-        int xPos = -210;
-        int yPos = 15;
-        int counter = 0;
         foreach (KeyValuePair<FishType, int> fish in playerScript.inventory.GetInventoryFishCount())
         {
             GameObject createdPrefab = Instantiate(resourceCountPrefab, resourceListUI);
-            createdPrefab.transform.localPosition = new Vector3(xPos, yPos, 0);
             createdPrefab.GetComponentInChildren<Image>().sprite = playerScript.inventory.HasSeenFish(fish.Key) ? Resources.Load<Sprite>("Fish Sprites/" + fish.Key.ToString()) : Resources.Load<Sprite>("Fish Sprites/QUESTION_MARK");
             createdPrefab.GetComponentInChildren<TextMeshProUGUI>().text = " " + fish.Value.ToString();
-            counter++;
-            if (counter % 6 == 0)
-            {
-                yPos -= 30;
-                xPos -= 400;
-            }
-            else
-                xPos += 80;
         }
     }
 
@@ -203,6 +184,7 @@ public class CraftablesUIHandler : MonoBehaviour
             UpdateResourceCount();
             itemInfoPanel.transform.Find("Sold Out Label").gameObject.SetActive(true);
             inventory.AddCraftedItem(currentlySelectedItem);
+            Save.SaveMyData();
         }
     }
 }

@@ -46,15 +46,21 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ObjectSpawnSpellEffect
   damage: 5
-  slowPercentage: 15
-  slowDuration: 0.75
+  slowPercentage: 20
+  slowDuration: 1
+  stunDuration: 0
+  doesPullTowardsPlayer: 0
   isPassthrough: 0
   knockback: 0
+  impactSound: {fileID: 0}
+  doesSpellRotate: 0
+  rotationSpeed: 0
   objectToSpawn: {fileID: 8031745709920103824, guid: f8fa4870d360f0548a6252efb93ee72c, type: 3}
   numToSpawn: 8
   distanceAwayToSpawn: 4
 --- !u!212 &5388111957029158857
 SpriteRenderer:
+  serializedVersion: 2
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
@@ -100,6 +106,7 @@ SpriteRenderer:
   m_SortingLayerID: 0
   m_SortingLayer: 0
   m_SortingOrder: 0
+  m_MaskInteraction: 0
   m_Sprite: {fileID: 21300000, guid: 03eab057551ad0248ac2630e439de180, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
@@ -109,5 +116,4 @@ SpriteRenderer:
   m_AdaptiveModeThreshold: 0.5
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 1
-  m_MaskInteraction: 0
   m_SpriteSortPoint: 0

@@ -95,11 +95,15 @@ public class Wand : MonoBehaviour
         GameObject.Find("Player Canvas").GetComponent<PlayerUIHandler>().SetWand();
         GameObject.Find("Player Canvas").GetComponent<PlayerUIHandler>().UpdateSpellIcons();
 
+        SetAllSpellCooldownsToZero();
+    }
+
+    public void SetAllSpellCooldownsToZero()
+    {
         primaryActiveSpell.cooldownTimer = 0;
         secondaryActiveSpell.cooldownTimer = 0;
         passiveSpell.cooldownTimer = 0;
     }
-
 
     void OnEnable()
     {

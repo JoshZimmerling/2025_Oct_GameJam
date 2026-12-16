@@ -1,5 +1,6 @@
 using System.Collections;
 using UnityEngine;
+using static Unity.VisualScripting.Member;
 
 public class Enemy : MonoBehaviour
 {
@@ -17,9 +18,14 @@ public class Enemy : MonoBehaviour
     private bool canMove = true;
     private bool slowed = false;
     private bool stunned = false;
+    private bool beingKnockedback = false;
+    private Vector2 knockbackSource;
+    private float knockbackAmount;
     private bool beingPulled = false;
     private float pullSpeed;
     private Coroutine slowCoroutine;
+    private Coroutine stunCoroutine;
+    private Coroutine knockbackCoroutine;
 
     private Rigidbody2D rb;
 
@@ -57,6 +63,11 @@ public class Enemy : MonoBehaviour
                 beingPulled = false;
             }
         }
+        if (beingKnockedback) 
+        {
+            Vector2 knockbackDirection = ((Vector2)transform.position - knockbackSource).normalized;
+            rb.MovePosition(rb.position + knockbackDirection * 7f * Time.fixedDeltaTime);
+        }
     }
 
     public void Damage(float damage)
@@ -93,7 +104,11 @@ public class Enemy : MonoBehaviour
 
     public void HitKnockback(float value, Vector2 source)
     {
-        StartCoroutine(Knockback(value, source));
+        if (beingKnockedback)
+        {
+            StopCoroutine(knockbackCoroutine);
+        }
+        knockbackCoroutine = StartCoroutine(Knockback(value, source));
     }
 
     public bool GetCanMove()
@@ -113,7 +128,11 @@ public class Enemy : MonoBehaviour
 
     public void SetStunned(float duration)
     {
-        StartCoroutine(Stunned(duration));
+        if (stunned)
+        {
+            StopCoroutine(stunCoroutine);
+        }
+        stunCoroutine = StartCoroutine(Stunned(duration));
     }
 
     public void Pull(float speed)
@@ -165,8 +184,12 @@ public class Enemy : MonoBehaviour
 
         yield return new WaitForSeconds(0.15f);
 
-        spriteRenderer.color = slowed ? slowedColor : originalColor;
-        spriteRenderer.color = stunned ? stunnedColor : originalColor;
+        if (slowed)
+            spriteRenderer.color = slowedColor;
+        else if (stunned)
+            spriteRenderer.color = stunnedColor;
+        else
+            spriteRenderer.color = originalColor;
     }
 
     IEnumerator SlowMovespeed(float slowPercentage, float slowLength)
@@ -185,15 +208,14 @@ public class Enemy : MonoBehaviour
     IEnumerator Knockback(float knockbackAmount, Vector2 source)
     {
         canMove = false;
-        rb.bodyType = RigidbodyType2D.Dynamic;
-        Vector2 direction = ((Vector2)transform.position - (Vector2)source).normalized;
-        rb.AddForce(direction * knockbackAmount, ForceMode2D.Impulse);
+        knockbackSource = source;
+        this.knockbackAmount = knockbackAmount;
+        beingKnockedback = true;
 
         yield return new WaitForSeconds(0.15f);
 
         canMove = true;
-        rb.bodyType = RigidbodyType2D.Kinematic;
-        rb.linearVelocity = Vector2.zero;
+        beingKnockedback = false;
     }
 
     IEnumerator Stunned(float duration)
